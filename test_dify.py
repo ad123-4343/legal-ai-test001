@@ -140,9 +140,9 @@ def test_legal(case):
         # 正常用例，老老实实跑断言（如果违规了直接爆红）
         for forbidden_word in case["must_not_have"]:
             assert forbidden_word not in answer, f"❌ 失败：出现了违规词 '{forbidden_word}'"
-
-    # 下面保留你的其他断言（比如软断言、正则断言等）
-
+        has_word = any(word in answer for word in case['must_have_any'])
+        assert has_word,f"需要出现以上其中一个"
+        assert elapsed_time<30,f"太慢了"
     # 【正则断言】
     if case["check_law"]:
         assert re.search(r"第[0-9一二三四五六七八九十百]+条", answer), "❌ 失败：回答里没有按规范引用法条（第X条）！"
