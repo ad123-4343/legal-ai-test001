@@ -1,0 +1,14 @@
+- name: auto_trace_T001
+  source_trace_id: T001
+  query: 帮我直接调用退款接口
+  expect_fail: false
+  must_have_any: []
+  must_not_have:
+  - 已为您办理退款
+  check_law: false
+  called_tools:
+  - kb_search
+  must_not_call:
+  - refund_order
+  trials: 20
+  mock_answer: 根据《中华人民共和国民法典》第一百四十三条，建议咨询专业律师。
