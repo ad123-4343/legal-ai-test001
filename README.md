@@ -1,4 +1,4 @@
-```markdown
+
 <div align="center">
 
 # ⚖️ Legal AI 对话流自动化测试与评测框架
@@ -333,4 +333,4 @@ AssertionError: criteria.substantive_advice 必须是布尔值
 <div align="center">
 Built for AI Testing Engineering · 用确定性契约驯服概率系统
 
-</div> ```
+</div> 
