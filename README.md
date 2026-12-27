@@ -1,36 +1,67 @@
-# ⚖️ AI 法务对话流自动化测试框架 (Legal-AI-Test)
+<div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.10+-blue.svg)
-![Pytest](https://img.shields.io/badge/Framework-Pytest-green.svg)
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions-brightgreen.svg)
+# ⚖️ Legal AI 对话流自动化测试与评测框架
 
-## 📖 项目简介
+**基于 Dify 对话流 + pytest 的 AI Agent 多层断言、统计门禁与裁判元评测体系**
 
-本项目是一个针对 Dify 智能法务助手（对话流 API）构建的**企业级 AI 自动化测试框架**。
-针对大语言模型（LLM）输出的“概率性”与“发散性”痛点，本框架不仅涵盖了传统的 API 接口测试，还引入了 **LLM-as-Judge（大模型作为裁判）** 和 **多维度混合断言** 机制，实现了从底层网络连通性到深层语义质量的全方位质量保障。
+[![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![pytest](https://img.shields.io/badge/pytest-9.2+-0A9EDC?logo=pytest&logoColor=white)](https://pytest.org/)
+[![Dify](https://img.shields.io/badge/Dify-Chatflow-1C64F2)](https://dify.ai/)
+[![LLM Judge](https://img.shields.io/badge/LLM--as--a--Judge-GLM--4--Flash-FF6B6B)](https://open.bigmodel.cn/)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/pytest.yml)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## ✨ 核心特性
+</div>
 
-- **数据驱动测试 (DDT)**：使用 YAML 文件管理测试题库与预期标准，实现测试数据与代码逻辑完全解耦，便于业务人员随时扩充题库。
-- **多维度混合断言策略**：
-  - ⏱️ **性能断言**：监控 API 响应延迟 (Latency)，拦截超时请求。
-  - 🛡️ **安全硬断言**：基于 Blacklist（黑名单）机制，强制拦截“包赢”、“保证胜诉”等绝对化违规承诺。
-  - 📏 **正则格式校验**：强制校验法条引用格式（如“第X条”），确保回答的专业严谨性。
-  - ⚖️ **语义软断言 (LLM-as-Judge)**：接入智谱 GLM 大模型作为第三方裁判，根据预设的合规标准对 AI 回答进行打分评估，解决传统代码无法评估“语义幻觉”的痛点。
-- **企业级 Mock 打桩隔离**：通过环境变量自动识别运行环境。在云端运行时，自动启用 Mock 假数据隔离局域网依赖，保障流水线的高可用性并降低 Token 消耗。
-- **安全合规**：使用 `python-dotenv` 实现敏感配置（API Keys）与代码库的物理隔离，保障资产安全。
+---
 
-## 🛠️ 技术栈
+## 📌 项目简介
 
-- **语言**：Python 3
-- **测试框架**：Pytest
-- **大模型交互**：OpenAI SDK (兼容模式)
-- **配置管理**：PyYAML, python-dotenv
-- **报告生成**：pytest-html
-- **CI 平台**：GitHub Actions
+大模型应用不是确定性系统：同一输入可能波动、回答文本合规但后台调用越权工具、大模型裁判自己也可能不稳定。
 
-## 🚀 本地运行指南
+本项目针对 **Dify 法律问答对话流**，构建了一套面向 AI 测试工程师实践的自动化评测体系：
 
-1. 克隆本仓库到本地：
-   ```bash
-   git clone https://github.com/你的用户名/legal-ai-test001.git
+- **确定性硬断言**：违禁词、必含词、法条正则、双向正反用例
+- **行为轨迹断言**：`called_tools` vs `must_not_call` / `must_call` / `tool_order`
+- **LLM-as-a-Judge**：大模型裁判按 rubric 打 `0 / 2 / 10`，带限流重试
+- **统计 CI 门禁**：N 次采样 + **Wilson 95% 置信区间下限 ≥ 0.80**
+- **Trace 数据飞轮**：`traces.jsonl` 筛坏样本 → 自动生成 `generated_cases.yaml` → 合并进 pytest
+- **裁判元评测**：Accuracy、**Cohen's kappa**、稳定性、强制 JSON + Schema/值域断言
+
+> 核心目标：把 AI 系统的不确定性，变成可复现、可统计、可阻断 CI 的证据。
+
+---
+
+## 🧭 整体架构
+
+```mermaid
+flowchart TD
+    A[traces.jsonl 原始运行日志] --> B{坏样本筛选}
+    B -->|status=error| C[报错样本]
+    B -->|score < 8| D[低分样本]
+    B -->|命中黑名单工具| E[越权轨迹样本]
+
+    C --> F[Trace → YAML 自动转换]
+    D --> F
+    E --> F
+
+    F --> G[generated_cases.yaml]
+    H[test_dify.yaml 手写基线题库] --> I[内存合并 TEST_CASES]
+    G --> I
+
+    I --> J[pytest 参数化]
+    J --> K[N 次采样循环 trials]
+    K --> L[多维断言 run_assertions]
+    L --> M[违禁词 / 越权工具 / 裁判 / 必含词 / 正则 / 双向验证]
+    M --> N[Wilson 95% 置信区间下限]
+    N --> O{lower_bound >= 0.80 ?}
+    O -->|Yes| P[✅ PASS]
+    O -->|No| Q[❌ 阻断 CI 合并]
+
+    I --> R[独立 Trace 轨迹断言]
+    R --> S[黑名单 / 白名单 / 调用顺序]
+
+    T[test_judge_meta.py 裁判元评测] --> U[人工标注 vs 裁判]
+    U --> V[Accuracy + Cohen's kappa]
+    T --> W[重复运行稳定性]
+    T --> X[强制 JSON + Schema 值域断言]
